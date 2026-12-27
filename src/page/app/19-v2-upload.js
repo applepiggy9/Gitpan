@@ -68,6 +68,7 @@ async function playDoneSound() {
 
 /* ---- 上传悬浮球 ---- */
 var BALL = { el: null, cv: null, raf: 0, x: null, y: null, level: 0, doneAt: 0, shown: false };
+/* 悬浮球只由手动缩小产生：任务结束后常驻显示对勾（有失败时为感叹号），点击展开 */
 function ballEnabled() { var m = S.cfg.ball || 'on'; return m === 'on' || (m === 'mobile' && matchMedia('(max-width:760px),(pointer:coarse)').matches); }
 function upStats() {
   var s = { n: 0, ok: 0, l: 0, tot: 0, sp: 0, cur: 0 }, first = null;
@@ -162,9 +163,8 @@ function ubFold() {
 function ubMinimize() {
   if (!ballEnabled()) { ubFold(); return; }
   if (!BALL.el) ballCreate();
-  BALL.hold = !U.running; // 全部结束后手动缩小：悬浮球常驻显示对勾，点击可展开
-  if (BALL.hold) BALL.level = 1;
-  BALL.shown = true; BALL.doneAt = 0; BALL.el.style.display = ''; BALL.el.classList.remove('leave', 'show'); ballPlace();
+  if (!U.running) BALL.level = 1;
+  BALL.shown = true; BALL.doneAt = 0; BALL.el.style.display = ''; BALL.el.classList.remove('show'); ballPlace();
   ballArrive(BALL.el);
   morph(UI.ub, true, function () { if (BALL.shown) { UI.ub.style.transition = 'none'; UI.ub.classList.remove('show'); void UI.ub.offsetWidth; UI.ub.style.transition = ''; } });
   cancelAnimationFrame(BALL.raf); ballDraw();
@@ -188,7 +188,7 @@ function ballDraw(ts) {
   var css = getComputedStyle(document.documentElement), card = css.getPropertyValue('--card') || '#fff', text = css.getPropertyValue('--text') || '#222', track = css.getPropertyValue('--line') || '#e5e7eb';
   var acc = css.getPropertyValue('--acc').trim() || col[0];
   if (S.cfg.accent && S.cfg.accent !== DEF_ACCENT) acc = col[0];
-  var done = !U.running && s.n > 0, failed = done && s.ok < s.n;
+  var done = !U.running, failed = done && s.ok < s.n;
   if (done && !BALL.doneAt) BALL.doneAt = t;
   var k = BALL.doneAt ? Math.min(1, (t - BALL.doneAt) / .9) : 0;
   BALL.level += ((done ? 1 : s.p) - BALL.level) * .07;
@@ -230,11 +230,6 @@ function ballDraw(ts) {
     g.lineTo(28 + 10 * Math.min(1, q * 2), 43 + 10 * Math.min(1, q * 2));
     if (q > .5) g.lineTo(38 + 19 * (q - .5) * 2, 53 - 20 * (q - .5) * 2);
     g.stroke();
-    if (!BALL.hold && t - BALL.doneAt > 2.8 && !BALL.el.classList.contains('leave')) {
-      BALL.el.classList.add('leave');
-      BALL.el.style.left = (BALL.x + 42 > innerWidth / 2 ? innerWidth + 40 : -140) + 'px';
-      setTimeout(function () { if (!U.running) ballHide(); }, 800);
-    }
     return;
   }
   var items = [[s.ok + '/' + s.n, '文件'], [fmtSize(s.l).replace(' ', ''), fmtSize(s.tot).replace(' ', '')], [fmtSize(s.sp).replace(' ', ''), '每秒'], [Math.round(s.p * 100) + '%', '进度']];
@@ -250,7 +245,5 @@ var baseEndUploads = endUploads;
 endUploads = function () {
   var was = U.running;
   baseEndUploads();
-  if (was && U.tasks.some(function (t) { return t.status === 'ok'; })) {
-    if (ls('gp_snd') !== '0') playDoneSound();
-  } else if (was) ballHide();
+  if (was && U.tasks.some(function (t) { return t.status === 'ok'; }) && ls('gp_snd') !== '0') playDoneSound();
 };

@@ -104,7 +104,7 @@ function paintHead() {
   U.tasks.forEach(function (t) { if (t.status === 'ok') ok++; else if (t.status === 'err') bad++; else wait++; });
   var cls = 'ubt', txt;
   if (U.running || wait) txt = '正在上传（' + ok + ' / ' + (ok + bad + wait) + '）';
-  else if (!bad) { txt = '全部上传完成'; cls += ' ok'; }
+  else if (!bad) { txt = tot ? '全部上传完成' : '已取消全部上传'; cls += ' ok'; }
   else if (ok) { txt = '部分上传完成，' + ok + '个成功，' + bad + '个失败'; cls += ' part'; }
   else { txt = '上传失败，' + bad + '个失败'; cls += ' bad'; }
   UI.ubT.className = cls; UI.ubT.innerHTML = '';

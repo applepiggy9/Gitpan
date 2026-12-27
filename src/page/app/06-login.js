@@ -1,5 +1,9 @@
 /* ================= 登录 ================= */
 function closeAll() { miniClose(); ballHide(); MASKS.slice().forEach(function (m) { m.close(); }); document.querySelectorAll('.setv').forEach(function (v) { v.remove(); }); }
+/* 页面自带的 Gitpan 默认图标（在被自定义网站图标替换之前记下来） */
+var DEF_ICON = $('#favicon').getAttribute('href');
+/** 固定的 Gitpan 项目图标：不随“网站图标”改变（用于“关于”） */
+function brandLogoNode() { return el('div', { class: 'logo logo-gp' }, el('img', { src: DEF_ICON, alt: 'Gitpan' })); }
 function logoNode(cls) {
   var d = el('div', { class: 'logo ' + (cls || '') });
   if (S.cfg.logo) d.appendChild(el('img', { src: '/api/logo?v=' + S.cfg.logo, alt: '' }));
@@ -9,7 +13,7 @@ function logoNode(cls) {
 function setMeta() {
   document.title = S.cfg.title;
   var f = $('#favicon');
-  if (f && S.cfg.logo) f.href = '/api/logo?v=' + S.cfg.logo;
+  if (f) f.href = S.cfg.logo ? '/api/logo?v=' + S.cfg.logo : DEF_ICON; // 移除自定义图标后恢复默认标签页图标
 }
 function showSetup(list) {
   $('#app').innerHTML = '';

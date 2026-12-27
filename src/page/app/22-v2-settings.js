@@ -136,7 +136,7 @@ function paintStorage(box, st) {
   box.appendChild(el('div', { class: 'st-list' }, STORE_CATS.map(function (c) { return el('div', null, el('i', { style: 'background:' + c[2] }), el('span', { text: c[1] }), el('b', { text: fmtSize(by[c[0]] || 0) })); })));
 }
 function aboutBlock() {
-  return el('div', { class: 'about' }, logoNode(), el('div', { class: 'ab-n', text: 'Gitpan' }), el('div', { class: 'ab-v', text: VER }),
+  return el('div', { class: 'about' }, brandLogoNode(), el('div', { class: 'ab-n', text: 'Gitpan' }), el('div', { class: 'ab-v', text: VER }),
     el('p', { text: 'Gitpan 是一个把 GitHub 私有仓库当作网盘的开源项目：部署在 Cloudflare Workers 上，支持大文件分片上传、在线预览与编辑、音视频播放、文件分享和回收站。' }),
     el('a', { class: 'btn pri', href: 'https://github.com/dazzlingcomputer/gitpan', target: '_blank', rel: 'noopener noreferrer' }, icon('github'), '打开项目地址'));
 }

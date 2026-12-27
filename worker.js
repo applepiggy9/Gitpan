@@ -1,6 +1,6 @@
 /*!
  * Gitpan 2.0.0
- * 以 GitHub 私有仓库作为存储的网盘，运行在 Cloudflare Workers 上。
+ * 以 GitHub 私有仓库作为存储的私人云盘，运行在 Cloudflare Workers 上。
  *
  * 环境变量：
  *   PASSWORD  访问密码
@@ -3803,7 +3803,6 @@ body.ub-large .ut{padding-top:16px;padding-bottom:16px}body.ub-large .un{font-si
 /* 悬浮球 */
 .ball{position:fixed;z-index:175;width:84px;height:84px;touch-action:none;cursor:grab;opacity:0;transform:scale(.3);transition:opacity .3s,transform .5s cubic-bezier(.34,1.56,.64,1);user-select:none;-webkit-user-select:none}
 .ball.show{opacity:1;transform:none}.ball.arrive.show{transition-delay:.18s}.ball.drag{cursor:grabbing;transform:scale(1.1)}
-.ball.leave{transition:left .75s cubic-bezier(.6,-.2,.7,.2),opacity .7s .2s;opacity:0}
 .ball-in{width:100%;height:100%;border-radius:50%;box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 34%,transparent);animation:bob 3.2s ease-in-out infinite}
 .ball canvas{width:84px;height:84px;display:block;border-radius:50%}
 @keyframes bob{50%{transform:translateY(-5px) scale(1.025,.975)}}
@@ -3886,7 +3885,7 @@ body.ub-large .ut{padding-top:16px;padding-bottom:16px}body.ub-large .un{font-si
 .st-bar{display:flex;height:34px;border-radius:10px;overflow:hidden;background:var(--line);margin:10px 0 12px}.st-bar i{min-width:3px}
 .st-list div{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}.st-list div:last-child{border:0}
 .st-list i{width:10px;height:10px;border-radius:50%}.st-list span{flex:1}.st-list b{font-weight:400;color:var(--sub)}
-.about{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;width:100%;padding:8px 0}.about .logo{width:72px;height:72px}.ab-n{font-size:20px;font-weight:700}.ab-v{font-size:12px;color:var(--sub)}.about p{color:var(--sub);max-width:460px;line-height:1.7}.about .btn{gap:8px;text-decoration:none}
+.about{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;width:100%;padding:8px 0}.about .logo{width:72px;height:72px}.logo.logo-gp{background:#3b82f6}.ab-n{font-size:20px;font-weight:700}.ab-v{font-size:12px;color:var(--sub)}.about p{color:var(--sub);max-width:460px;line-height:1.7}.about .btn{gap:8px;text-decoration:none}
 /* 手机端设置页排版 */
 @media (max-width:640px){
 .setv .sr>.sw{width:48px;align-self:flex-start}
@@ -3967,14 +3966,15 @@ body.subview #main{transform:none}
 .vf-cv{width:100%;height:100%;display:block}
 .vf-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25)}
 .vf-bar i{display:block;height:100%;background:var(--accbg);transform-origin:left;transform:scaleX(0)}
-.vf-play,.vf-x{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);backdrop-filter:blur(12px) saturate(1.6);-webkit-backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 6px 18px rgba(10,20,40,.28);transition:opacity .2s,transform .25s var(--ease),color .2s}
+.vf-play,.vf-x{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);backdrop-filter:blur(12px) saturate(1.6);-webkit-backdrop-filter:blur(12px) saturate(1.6);box-shadow:0 6px 18px rgba(10,20,40,.28);transition:opacity .35s,transform .35s var(--ease),color .2s}
 .vf-play{left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px}
 .vf-play .ic{width:22px;height:22px}
 .vf-x{top:11px;right:11px;width:28px;height:28px}
 .vf-x .ic{width:14px;height:14px}
 .vf-play:hover{color:var(--acc);transform:scale(1.08)}.vf-x:hover{color:var(--danger);transform:scale(1.08)}
 .vf-play:active,.vf-x:active{transform:scale(.92)}
-@media (hover:hover){.vfloat:not(:hover):not(:focus-within):not(.paused) .vf-play{opacity:0;transform:scale(.8)}}
+.vfloat.idle:not(.paused) .vf-play{opacity:0;transform:scale(.8);pointer-events:none}
+.vfloat.idle:focus-visible .vf-play,.vfloat.idle .vf-play:focus-visible{opacity:1;transform:none;pointer-events:auto}
 /* 视频预览窗口 */
 .pv.pv-video .pvb{background:#0b0d12}
 /* 在线编辑器 */
@@ -4309,6 +4309,10 @@ async function pickFolder(title, okText, exclude) {
 }
 /* ================= 登录 ================= */
 function closeAll() { miniClose(); ballHide(); MASKS.slice().forEach(function (m) { m.close(); }); document.querySelectorAll('.setv').forEach(function (v) { v.remove(); }); }
+/* 页面自带的 Gitpan 默认图标（在被自定义网站图标替换之前记下来） */
+var DEF_ICON = $('#favicon').getAttribute('href');
+/** 固定的 Gitpan 项目图标：不随“网站图标”改变（用于“关于”） */
+function brandLogoNode() { return el('div', { class: 'logo logo-gp' }, el('img', { src: DEF_ICON, alt: 'Gitpan' })); }
 function logoNode(cls) {
   var d = el('div', { class: 'logo ' + (cls || '') });
   if (S.cfg.logo) d.appendChild(el('img', { src: '/api/logo?v=' + S.cfg.logo, alt: '' }));
@@ -4318,7 +4322,7 @@ function logoNode(cls) {
 function setMeta() {
   document.title = S.cfg.title;
   var f = $('#favicon');
-  if (f && S.cfg.logo) f.href = '/api/logo?v=' + S.cfg.logo;
+  if (f) f.href = S.cfg.logo ? '/api/logo?v=' + S.cfg.logo : DEF_ICON; // 移除自定义图标后恢复默认标签页图标
 }
 function showSetup(list) {
   $('#app').innerHTML = '';
@@ -5013,7 +5017,7 @@ function paintHead() {
   U.tasks.forEach(function (t) { if (t.status === 'ok') ok++; else if (t.status === 'err') bad++; else wait++; });
   var cls = 'ubt', txt;
   if (U.running || wait) txt = '正在上传（' + ok + ' / ' + (ok + bad + wait) + '）';
-  else if (!bad) { txt = '全部上传完成'; cls += ' ok'; }
+  else if (!bad) { txt = tot ? '全部上传完成' : '已取消全部上传'; cls += ' ok'; }
   else if (ok) { txt = '部分上传完成，' + ok + '个成功，' + bad + '个失败'; cls += ' part'; }
   else { txt = '上传失败，' + bad + '个失败'; cls += ' bad'; }
   UI.ubT.className = cls; UI.ubT.innerHTML = '';
@@ -5384,6 +5388,7 @@ async function fetchPart(src, off, len, sig) {
 /** 读取恰好 len 字节（文件末尾可能更少）。服务器 / Service Worker 返回较短的 206 时继续读取剩余部分，直到读满或文件结束。 */
 async function fetchBytes(src, off, len, sig) {
   if (src.file) return new Uint8Array(await src.file.slice(off, off + len).arrayBuffer());
+  if (src.size > 0) len = Math.max(0, Math.min(len, src.size - off)); // 不请求文件末尾之后的数据（避免多余的 416）
   var parts = [], got = 0, guard = 0;
   while (got < len && guard++ < 64) {
     var p = await fetchPart(src, off + got, len - got, sig);
@@ -8193,6 +8198,7 @@ async function playDoneSound() {
 
 /* ---- 上传悬浮球 ---- */
 var BALL = { el: null, cv: null, raf: 0, x: null, y: null, level: 0, doneAt: 0, shown: false };
+/* 悬浮球只由手动缩小产生：任务结束后常驻显示对勾（有失败时为感叹号），点击展开 */
 function ballEnabled() { var m = S.cfg.ball || 'on'; return m === 'on' || (m === 'mobile' && matchMedia('(max-width:760px),(pointer:coarse)').matches); }
 function upStats() {
   var s = { n: 0, ok: 0, l: 0, tot: 0, sp: 0, cur: 0 }, first = null;
@@ -8287,9 +8293,8 @@ function ubFold() {
 function ubMinimize() {
   if (!ballEnabled()) { ubFold(); return; }
   if (!BALL.el) ballCreate();
-  BALL.hold = !U.running; // 全部结束后手动缩小：悬浮球常驻显示对勾，点击可展开
-  if (BALL.hold) BALL.level = 1;
-  BALL.shown = true; BALL.doneAt = 0; BALL.el.style.display = ''; BALL.el.classList.remove('leave', 'show'); ballPlace();
+  if (!U.running) BALL.level = 1;
+  BALL.shown = true; BALL.doneAt = 0; BALL.el.style.display = ''; BALL.el.classList.remove('show'); ballPlace();
   ballArrive(BALL.el);
   morph(UI.ub, true, function () { if (BALL.shown) { UI.ub.style.transition = 'none'; UI.ub.classList.remove('show'); void UI.ub.offsetWidth; UI.ub.style.transition = ''; } });
   cancelAnimationFrame(BALL.raf); ballDraw();
@@ -8313,7 +8318,7 @@ function ballDraw(ts) {
   var css = getComputedStyle(document.documentElement), card = css.getPropertyValue('--card') || '#fff', text = css.getPropertyValue('--text') || '#222', track = css.getPropertyValue('--line') || '#e5e7eb';
   var acc = css.getPropertyValue('--acc').trim() || col[0];
   if (S.cfg.accent && S.cfg.accent !== DEF_ACCENT) acc = col[0];
-  var done = !U.running && s.n > 0, failed = done && s.ok < s.n;
+  var done = !U.running, failed = done && s.ok < s.n;
   if (done && !BALL.doneAt) BALL.doneAt = t;
   var k = BALL.doneAt ? Math.min(1, (t - BALL.doneAt) / .9) : 0;
   BALL.level += ((done ? 1 : s.p) - BALL.level) * .07;
@@ -8355,11 +8360,6 @@ function ballDraw(ts) {
     g.lineTo(28 + 10 * Math.min(1, q * 2), 43 + 10 * Math.min(1, q * 2));
     if (q > .5) g.lineTo(38 + 19 * (q - .5) * 2, 53 - 20 * (q - .5) * 2);
     g.stroke();
-    if (!BALL.hold && t - BALL.doneAt > 2.8 && !BALL.el.classList.contains('leave')) {
-      BALL.el.classList.add('leave');
-      BALL.el.style.left = (BALL.x + 42 > innerWidth / 2 ? innerWidth + 40 : -140) + 'px';
-      setTimeout(function () { if (!U.running) ballHide(); }, 800);
-    }
     return;
   }
   var items = [[s.ok + '/' + s.n, '文件'], [fmtSize(s.l).replace(' ', ''), fmtSize(s.tot).replace(' ', '')], [fmtSize(s.sp).replace(' ', ''), '每秒'], [Math.round(s.p * 100) + '%', '进度']];
@@ -8375,9 +8375,7 @@ var baseEndUploads = endUploads;
 endUploads = function () {
   var was = U.running;
   baseEndUploads();
-  if (was && U.tasks.some(function (t) { return t.status === 'ok'; })) {
-    if (ls('gp_snd') !== '0') playDoneSound();
-  } else if (was) ballHide();
+  if (was && U.tasks.some(function (t) { return t.status === 'ok'; }) && ls('gp_snd') !== '0') playDoneSound();
 };
 /* ================= 2.0.0：代码高亮 / Markdown / 在线编辑 ================= */
 var BT = String.fromCharCode(96);
@@ -8959,7 +8957,7 @@ function paintStorage(box, st) {
   box.appendChild(el('div', { class: 'st-list' }, STORE_CATS.map(function (c) { return el('div', null, el('i', { style: 'background:' + c[2] }), el('span', { text: c[1] }), el('b', { text: fmtSize(by[c[0]] || 0) })); })));
 }
 function aboutBlock() {
-  return el('div', { class: 'about' }, logoNode(), el('div', { class: 'ab-n', text: 'Gitpan' }), el('div', { class: 'ab-v', text: VER }),
+  return el('div', { class: 'about' }, brandLogoNode(), el('div', { class: 'ab-n', text: 'Gitpan' }), el('div', { class: 'ab-v', text: VER }),
     el('p', { text: 'Gitpan 是一个把 GitHub 私有仓库当作网盘的开源项目：部署在 Cloudflare Workers 上，支持大文件分片上传、在线预览与编辑、音视频播放、文件分享和回收站。' }),
     el('a', { class: 'btn pri', href: 'https://github.com/dazzlingcomputer/gitpan', target: '_blank', rel: 'noopener noreferrer' }, icon('github'), '打开项目地址'));
 }
@@ -9343,8 +9341,8 @@ function codeEditor(o) {
 /* ================= 2.0.0：音视频“缩小化” =================
  * 缩小化时预览窗口不关闭、不重建播放器，只是收起来继续播放；网盘界面可以正常浏览。
  * 音频 → 悬浮球（封面 + 进度环）；视频 → 圆角悬浮窗（实时画面，中间播放 / 暂停，右上角关闭）。
- * 两者都可任意拖动，点击复原。m.media 由预览窗口提供：{ kind, progress(), playing(), image(), toggle() } */
-var MINI = { mask: null, ball: null, cv: null, win: null, wcv: null, raf: 0, x: null, y: null, wx: null, wy: null, ww: 320, wh: 180, angle: 0, last: 0, css: null, cssAt: 0 };
+ * 两者都可任意拖动，点击复原（触屏上视频播放中且按钮已隐藏时，第一下点击只唤出暂停按钮）。m.media 由预览窗口提供：{ kind, progress(), playing(), image(), toggle() } */
+var MINI = { mask: null, ball: null, cv: null, win: null, wcv: null, raf: 0, x: null, y: null, wx: null, wy: null, ww: 320, wh: 180, angle: 0, last: 0, css: null, cssAt: 0, hover: false, touch: false, idleT: 0, revealAt: 0 };
 function miniIsWin() { return !!(MINI.mask && MINI.mask.media && MINI.mask.media.kind === 'video'); }
 function miniPlace() {
   if (MINI.ball) {
@@ -9373,8 +9371,49 @@ function miniDrag(node, key) {
   node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
   /* 必须在 click（指针事件序列的最后一个）里展开：若在 pointerup 里展开，浏览器随后补发的 click
    * 会落到刚露出来的播放器上，表现为进度条意外跳动，或点中关闭按钮导致播放器直接退出 */
-  node.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!dragged) miniRestore(); dragged = false; });
+  node.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!dragged && !(key === 'w' && miniReveal())) miniRestore(); dragged = false; });
   node.addEventListener('keydown', function (e) { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); miniRestore(); } });
+}
+/* ---- 视频悬浮窗的播放 / 暂停按钮显隐（idle = 隐藏；暂停时始终显示）----
+ * 鼠标：播放中移出浮窗 1 秒后淡出，移入淡入，停留期间一直显示。
+ * 触屏：缩小后显示 1 秒淡出；隐藏时点一下只唤出按钮，再点按钮以外的地方才复原；快速双击任意位置直接复原。 */
+var MINI_HIDE = 1000, MINI_REVEAL = 2000, MINI_DBL = 400;
+function miniHovering() {
+  if (MINI.touch) return false; // 触屏点过之后浏览器会残留 :hover，不能当作光标悬停
+  return MINI.hover || (matchMedia('(hover:hover) and (pointer:fine)').matches && MINI.win.matches(':hover'));
+}
+function miniBtnShow() { clearTimeout(MINI.idleT); if (MINI.win) MINI.win.classList.remove('idle'); }
+function miniBtnLater(ms) {
+  clearTimeout(MINI.idleT);
+  MINI.idleT = setTimeout(function () {
+    var w = MINI.win;
+    if (w && !w.classList.contains('paused') && !miniHovering()) w.classList.add('idle');
+  }, ms);
+}
+/** 触屏点击浮窗：按钮隐藏时只唤出按钮（返回 true，表示这次点击不复原） */
+function miniReveal() {
+  if (!MINI.touch || !MINI.win.classList.contains('idle')) return false;
+  MINI.revealAt = performance.now(); miniBtnShow(); miniBtnLater(MINI_REVEAL);
+  return true;
+}
+function miniPlayClick() {
+  if (MINI.touch && performance.now() - MINI.revealAt < MINI_DBL) { miniRestore(); return; } // 双击落在刚唤出的按钮上：按“双击复原”处理
+  MINI.revealAt = 0;
+  var md = MINI.mask && MINI.mask.media; if (md && md.toggle) md.toggle();
+}
+function miniBindHover(w) {
+  function mouse(e) { return e.pointerType === 'mouse'; }
+  w.addEventListener('pointerdown', function (e) { MINI.touch = !mouse(e); }, true);
+  w.addEventListener('pointerenter', function (e) { if (mouse(e)) { MINI.touch = false; MINI.hover = true; miniBtnShow(); } });
+  w.addEventListener('pointermove', function (e) { if (mouse(e) && (!MINI.hover || MINI.touch)) { MINI.touch = false; MINI.hover = true; miniBtnShow(); } });
+  w.addEventListener('pointerleave', function (e) { if (mouse(e)) { MINI.hover = false; miniBtnLater(MINI_HIDE); } });
+}
+/** 每次缩小化前清掉上一个视频留下的画面、进度和按钮状态 */
+function miniResetWin() {
+  MINI.wcv.getContext('2d').clearRect(0, 0, MINI.wcv.width, MINI.wcv.height);
+  MINI.wbar.style.transform = 'scaleX(0)';
+  MINI.wpb.dataset.s = ''; MINI.hover = false; MINI.revealAt = 0;
+  miniBtnShow();
 }
 /** 悬浮控件上的按钮：不触发拖动与复原 */
 function miniButton(cls, label, ic, fn) {
@@ -9394,13 +9433,14 @@ function miniCreate() {
 }
 function miniCreateWin() {
   var cv = el('canvas', { class: 'vf-cv' });
-  var pb = miniButton('vf-play', '播放 / 暂停', 'pause', function () { var md = MINI.mask && MINI.mask.media; if (md && md.toggle) md.toggle(); });
+  var pb = miniButton('vf-play', '播放 / 暂停', 'pause', miniPlayClick);
   var x = miniButton('vf-x', '停止播放并关闭', 'x', miniClose);
   var bar = el('i');
   var w = el('div', { class: 'vfloat', role: 'button', tabindex: '0', 'aria-label': '视频正在播放，点击展开播放器', style: 'display:none' }, el('div', { class: 'vf-in' }, cv, el('div', { class: 'vf-bar' }, bar)), pb, x);
   document.body.appendChild(w);
   MINI.win = w; MINI.wcv = cv; MINI.wpb = pb; MINI.wbar = bar;
   miniDrag(w, 'w');
+  miniBindHover(w);
 }
 window.addEventListener('resize', function () { if (MINI.win && miniIsWin()) miniSize(); miniPlace(); });
 /** 悬浮窗按视频画面比例定尺寸 */
@@ -9416,7 +9456,7 @@ function miniRect() {
   return miniIsWin() ? { left: MINI.wx, top: MINI.wy, width: MINI.ww, height: MINI.wh } : { left: MINI.x, top: MINI.y, width: 84, height: 84 };
 }
 function miniHideBall() {
-  cancelAnimationFrame(MINI.raf);
+  cancelAnimationFrame(MINI.raf); clearTimeout(MINI.idleT);
   var w = MINI.win;
   if (w && w.style.display !== 'none') { winCancel(w); w.classList.add('out'); setTimeout(function () { if (w.classList.contains('out')) { w.style.display = 'none'; w.classList.remove('out'); } }, 220); }
   if (!MINI.ball) return;
@@ -9430,7 +9470,7 @@ function miniShrink(m) {
   MINI.mask = m;
   var i = MASKS.indexOf(m); if (i >= 0) MASKS.splice(i, 1);
   var video = m.media.kind === 'video';
-  if (video) { if (!MINI.win) miniCreateWin(); if (MINI.ball) MINI.ball.style.display = 'none'; miniSize(); MINI.win.classList.remove('out'); MINI.win.style.display = ''; }
+  if (video) { if (!MINI.win) miniCreateWin(); if (MINI.ball) MINI.ball.style.display = 'none'; miniSize(); miniResetWin(); MINI.win.classList.remove('out'); MINI.win.style.display = ''; }
   else { if (!MINI.ball) miniCreate(); if (MINI.win) MINI.win.style.display = 'none'; MINI.ball.style.display = ''; MINI.ball.classList.remove('show'); }
   miniPlace();
   if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();
@@ -9449,7 +9489,7 @@ function miniRestore() {
   m.classList.remove('gone'); m.classList.remove('mini');
   if (MASKS.indexOf(m) < 0) MASKS.push(m);
   var pv = m.querySelector('.pv');
-  if (video) winMorph(pv, rect, false, { partner: w }, function () { if (!MINI.mask) w.style.display = 'none'; });
+  if (video) { clearTimeout(MINI.idleT); winMorph(pv, rect, false, { partner: w }, function () { if (!MINI.mask) w.style.display = 'none'; }); }
   else { winMorph(pv, rect, false, { uniform: true }); miniHideBall(); }
 }
 function miniClose() {
@@ -9471,7 +9511,9 @@ function miniDrawWin(md) {
   }
   MINI.wbar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p || 0)) + ')';
   var state = playing ? 'pause' : 'play';
-  if (MINI.wpb.dataset.s !== state) { MINI.wpb.dataset.s = state; MINI.wpb.innerHTML = ''; MINI.wpb.appendChild(icon(state)); MINI.wpb.title = playing ? '暂停' : '播放'; MINI.wpb.setAttribute('aria-label', MINI.wpb.title); MINI.win.classList.toggle('paused', !playing); }
+  if (MINI.wpb.dataset.s !== state) { var first = !MINI.wpb.dataset.s; MINI.wpb.dataset.s = state; MINI.wpb.innerHTML = ''; MINI.wpb.appendChild(icon(state)); MINI.wpb.title = playing ? '暂停' : '播放'; MINI.wpb.setAttribute('aria-label', MINI.wpb.title); MINI.win.classList.toggle('paused', !playing);
+    miniBtnShow(); if (playing) miniBtnLater(first ? MINI_HIDE + 400 : MINI_HIDE); // 首次多给 400ms：缩小动画结束后再计时 1 秒
+  }
 }
 function miniDraw(ts) {
   var m = MINI.mask; if (!m) return;

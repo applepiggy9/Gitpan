@@ -1,8 +1,8 @@
 /* ================= 2.0.0：音视频“缩小化” =================
  * 缩小化时预览窗口不关闭、不重建播放器，只是收起来继续播放；网盘界面可以正常浏览。
  * 音频 → 悬浮球（封面 + 进度环）；视频 → 圆角悬浮窗（实时画面，中间播放 / 暂停，右上角关闭）。
- * 两者都可任意拖动，点击复原。m.media 由预览窗口提供：{ kind, progress(), playing(), image(), toggle() } */
-var MINI = { mask: null, ball: null, cv: null, win: null, wcv: null, raf: 0, x: null, y: null, wx: null, wy: null, ww: 320, wh: 180, angle: 0, last: 0, css: null, cssAt: 0 };
+ * 两者都可任意拖动，点击复原（触屏上视频播放中且按钮已隐藏时，第一下点击只唤出暂停按钮）。m.media 由预览窗口提供：{ kind, progress(), playing(), image(), toggle() } */
+var MINI = { mask: null, ball: null, cv: null, win: null, wcv: null, raf: 0, x: null, y: null, wx: null, wy: null, ww: 320, wh: 180, angle: 0, last: 0, css: null, cssAt: 0, hover: false, touch: false, idleT: 0, revealAt: 0 };
 function miniIsWin() { return !!(MINI.mask && MINI.mask.media && MINI.mask.media.kind === 'video'); }
 function miniPlace() {
   if (MINI.ball) {
@@ -31,8 +31,49 @@ function miniDrag(node, key) {
   node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
   /* 必须在 click（指针事件序列的最后一个）里展开：若在 pointerup 里展开，浏览器随后补发的 click
    * 会落到刚露出来的播放器上，表现为进度条意外跳动，或点中关闭按钮导致播放器直接退出 */
-  node.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!dragged) miniRestore(); dragged = false; });
+  node.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!dragged && !(key === 'w' && miniReveal())) miniRestore(); dragged = false; });
   node.addEventListener('keydown', function (e) { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); miniRestore(); } });
+}
+/* ---- 视频悬浮窗的播放 / 暂停按钮显隐（idle = 隐藏；暂停时始终显示）----
+ * 鼠标：播放中移出浮窗 1 秒后淡出，移入淡入，停留期间一直显示。
+ * 触屏：缩小后显示 1 秒淡出；隐藏时点一下只唤出按钮，再点按钮以外的地方才复原；快速双击任意位置直接复原。 */
+var MINI_HIDE = 1000, MINI_REVEAL = 2000, MINI_DBL = 400;
+function miniHovering() {
+  if (MINI.touch) return false; // 触屏点过之后浏览器会残留 :hover，不能当作光标悬停
+  return MINI.hover || (matchMedia('(hover:hover) and (pointer:fine)').matches && MINI.win.matches(':hover'));
+}
+function miniBtnShow() { clearTimeout(MINI.idleT); if (MINI.win) MINI.win.classList.remove('idle'); }
+function miniBtnLater(ms) {
+  clearTimeout(MINI.idleT);
+  MINI.idleT = setTimeout(function () {
+    var w = MINI.win;
+    if (w && !w.classList.contains('paused') && !miniHovering()) w.classList.add('idle');
+  }, ms);
+}
+/** 触屏点击浮窗：按钮隐藏时只唤出按钮（返回 true，表示这次点击不复原） */
+function miniReveal() {
+  if (!MINI.touch || !MINI.win.classList.contains('idle')) return false;
+  MINI.revealAt = performance.now(); miniBtnShow(); miniBtnLater(MINI_REVEAL);
+  return true;
+}
+function miniPlayClick() {
+  if (MINI.touch && performance.now() - MINI.revealAt < MINI_DBL) { miniRestore(); return; } // 双击落在刚唤出的按钮上：按“双击复原”处理
+  MINI.revealAt = 0;
+  var md = MINI.mask && MINI.mask.media; if (md && md.toggle) md.toggle();
+}
+function miniBindHover(w) {
+  function mouse(e) { return e.pointerType === 'mouse'; }
+  w.addEventListener('pointerdown', function (e) { MINI.touch = !mouse(e); }, true);
+  w.addEventListener('pointerenter', function (e) { if (mouse(e)) { MINI.touch = false; MINI.hover = true; miniBtnShow(); } });
+  w.addEventListener('pointermove', function (e) { if (mouse(e) && (!MINI.hover || MINI.touch)) { MINI.touch = false; MINI.hover = true; miniBtnShow(); } });
+  w.addEventListener('pointerleave', function (e) { if (mouse(e)) { MINI.hover = false; miniBtnLater(MINI_HIDE); } });
+}
+/** 每次缩小化前清掉上一个视频留下的画面、进度和按钮状态 */
+function miniResetWin() {
+  MINI.wcv.getContext('2d').clearRect(0, 0, MINI.wcv.width, MINI.wcv.height);
+  MINI.wbar.style.transform = 'scaleX(0)';
+  MINI.wpb.dataset.s = ''; MINI.hover = false; MINI.revealAt = 0;
+  miniBtnShow();
 }
 /** 悬浮控件上的按钮：不触发拖动与复原 */
 function miniButton(cls, label, ic, fn) {
@@ -52,13 +93,14 @@ function miniCreate() {
 }
 function miniCreateWin() {
   var cv = el('canvas', { class: 'vf-cv' });
-  var pb = miniButton('vf-play', '播放 / 暂停', 'pause', function () { var md = MINI.mask && MINI.mask.media; if (md && md.toggle) md.toggle(); });
+  var pb = miniButton('vf-play', '播放 / 暂停', 'pause', miniPlayClick);
   var x = miniButton('vf-x', '停止播放并关闭', 'x', miniClose);
   var bar = el('i');
   var w = el('div', { class: 'vfloat', role: 'button', tabindex: '0', 'aria-label': '视频正在播放，点击展开播放器', style: 'display:none' }, el('div', { class: 'vf-in' }, cv, el('div', { class: 'vf-bar' }, bar)), pb, x);
   document.body.appendChild(w);
   MINI.win = w; MINI.wcv = cv; MINI.wpb = pb; MINI.wbar = bar;
   miniDrag(w, 'w');
+  miniBindHover(w);
 }
 window.addEventListener('resize', function () { if (MINI.win && miniIsWin()) miniSize(); miniPlace(); });
 /** 悬浮窗按视频画面比例定尺寸 */
@@ -74,7 +116,7 @@ function miniRect() {
   return miniIsWin() ? { left: MINI.wx, top: MINI.wy, width: MINI.ww, height: MINI.wh } : { left: MINI.x, top: MINI.y, width: 84, height: 84 };
 }
 function miniHideBall() {
-  cancelAnimationFrame(MINI.raf);
+  cancelAnimationFrame(MINI.raf); clearTimeout(MINI.idleT);
   var w = MINI.win;
   if (w && w.style.display !== 'none') { winCancel(w); w.classList.add('out'); setTimeout(function () { if (w.classList.contains('out')) { w.style.display = 'none'; w.classList.remove('out'); } }, 220); }
   if (!MINI.ball) return;
@@ -88,7 +130,7 @@ function miniShrink(m) {
   MINI.mask = m;
   var i = MASKS.indexOf(m); if (i >= 0) MASKS.splice(i, 1);
   var video = m.media.kind === 'video';
-  if (video) { if (!MINI.win) miniCreateWin(); if (MINI.ball) MINI.ball.style.display = 'none'; miniSize(); MINI.win.classList.remove('out'); MINI.win.style.display = ''; }
+  if (video) { if (!MINI.win) miniCreateWin(); if (MINI.ball) MINI.ball.style.display = 'none'; miniSize(); miniResetWin(); MINI.win.classList.remove('out'); MINI.win.style.display = ''; }
   else { if (!MINI.ball) miniCreate(); if (MINI.win) MINI.win.style.display = 'none'; MINI.ball.style.display = ''; MINI.ball.classList.remove('show'); }
   miniPlace();
   if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();
@@ -107,7 +149,7 @@ function miniRestore() {
   m.classList.remove('gone'); m.classList.remove('mini');
   if (MASKS.indexOf(m) < 0) MASKS.push(m);
   var pv = m.querySelector('.pv');
-  if (video) winMorph(pv, rect, false, { partner: w }, function () { if (!MINI.mask) w.style.display = 'none'; });
+  if (video) { clearTimeout(MINI.idleT); winMorph(pv, rect, false, { partner: w }, function () { if (!MINI.mask) w.style.display = 'none'; }); }
   else { winMorph(pv, rect, false, { uniform: true }); miniHideBall(); }
 }
 function miniClose() {
@@ -129,7 +171,9 @@ function miniDrawWin(md) {
   }
   MINI.wbar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, p || 0)) + ')';
   var state = playing ? 'pause' : 'play';
-  if (MINI.wpb.dataset.s !== state) { MINI.wpb.dataset.s = state; MINI.wpb.innerHTML = ''; MINI.wpb.appendChild(icon(state)); MINI.wpb.title = playing ? '暂停' : '播放'; MINI.wpb.setAttribute('aria-label', MINI.wpb.title); MINI.win.classList.toggle('paused', !playing); }
+  if (MINI.wpb.dataset.s !== state) { var first = !MINI.wpb.dataset.s; MINI.wpb.dataset.s = state; MINI.wpb.innerHTML = ''; MINI.wpb.appendChild(icon(state)); MINI.wpb.title = playing ? '暂停' : '播放'; MINI.wpb.setAttribute('aria-label', MINI.wpb.title); MINI.win.classList.toggle('paused', !playing);
+    miniBtnShow(); if (playing) miniBtnLater(first ? MINI_HIDE + 400 : MINI_HIDE); // 首次多给 400ms：缩小动画结束后再计时 1 秒
+  }
 }
 function miniDraw(ts) {
   var m = MINI.mask; if (!m) return;

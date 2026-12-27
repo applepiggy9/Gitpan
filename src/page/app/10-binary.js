@@ -124,6 +124,7 @@ async function fetchPart(src, off, len, sig) {
 /** 读取恰好 len 字节（文件末尾可能更少）。服务器 / Service Worker 返回较短的 206 时继续读取剩余部分，直到读满或文件结束。 */
 async function fetchBytes(src, off, len, sig) {
   if (src.file) return new Uint8Array(await src.file.slice(off, off + len).arrayBuffer());
+  if (src.size > 0) len = Math.max(0, Math.min(len, src.size - off)); // 不请求文件末尾之后的数据（避免多余的 416）
   var parts = [], got = 0, guard = 0;
   while (got < len && guard++ < 64) {
     var p = await fetchPart(src, off + got, len - got, sig);
